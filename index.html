@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Online Chess</title>
+
+      <!-- 1. Tailwind CSS -->
+      <script src="https://cdn.tailwindcss.com"></script>
+
+      <!-- 2. chessboard.js CSS -->
+      <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css"
+            xintegrity="sha384-q94+BZtLrkL1/ohfjR8c6L+A6qzNH9R2hBLwyoAfu3i/WCvQjzL2RQJ3uNHDISdU"
+            crossorigin="anonymous">
+
+      <!-- 3. Custom Font (Inter) -->
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+
+      <!-- 4. jQuery (dependency for chessboard.js) -->
+      <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+            integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous" defer></script>
+
+      <!-- 5. chessboard.js JS -->
+      <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"
+            xintegrity="sha384-8Vi8VHwn3vjQ9eUHUxex3JSN/NFqUg3i/WsH/lLPISi4MLwNhfwP0L/lYGO/bHdd" crossorigin="anonymous"
+            defer></script>
+
+      <style>
+            /* Use Inter font */
+            body {
+                  font-family: 'Inter', sans-serif;
+            }
+
+            /* Ensure board resizes nicely */
+            #board-container {
+                  width: 90vw;
+                  max-width: 600px;
+            }
+
+            @media (min-width: 640px) {
+                  #board-container {
+                        width: 60vw;
+                  }
+            }
+      </style>
+</head>
+
+<body class="bg-gray-900 text-white antialiased flex items-center justify-center min-h-screen p-4">
+
+      <div class="w-full max-w-4xl mx-auto">
+            <h1 class="text-3xl sm:text-4xl font-bold text-center mb-4 text-white">Online Chess</h1>
+
+            <!-- Initial Menu Screen -->
+            <div id="menu-screen" class="text-center p-6 bg-gray-800 rounded-lg shadow-xl">
+                  <h2 class="text-2xl font-semibold mb-6">Choose Game Mode</h2>
+                  <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button id="play-ai-btn"
+                              class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                              Play vs. AI
+                        </button>
+                        <button id="play-human-btn"
+                              class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 disabled:bg-gray-500 disabled:cursor-not-allowed"
+                              disabled>
+                              Play vs. Human
+                        </button>
+                  </div>
+                  <p class="text-gray-400 mt-6 text-sm">
+                        <span id="auth-status" class="font-semibold text-yellow-400">Connecting to multiplayer...</span>
+                  </p>
+            </div>
+
+            <!-- Game Screen (Hidden by default) -->
+            <div id="game-screen" class="hidden w-full">
+                  <div class="flex flex-col lg:flex-row gap-6">
+                        <!-- Board -->
+                        <div id="board-container" class="mx-auto">
+                              <div id="board" class="w-full"></div>
+                        </div>
+
+                        <!-- Game Info & Controls -->
+                        <div class="flex-1 p-6 bg-gray-800 rounded-lg shadow-xl flex flex-col justify-between">
+                              <div>
+                                    <!-- Status Message -->
+                                    <h2 class="text-xl font-bold mb-2">Status</h2>
+                                    <div id="status"
+                                          class="p-4 bg-gray-700 rounded-lg text-lg font-medium min-h-[50px] text-yellow-300">
+                                          Connecting to game...
+                                    </div>
+
+                                    <!-- Game Mode Info -->
+                                    <div id="game-mode-info" class="mt-4 text-gray-300"></div>
+
+                                    <!-- Share Link (for human games) -->
+                                    <div id="share-link-container" class="mt-4 hidden">
+                                          <label for="share-link"
+                                                class="block text-sm font-medium text-gray-300 mb-1">Share this link
+                                                with a friend:</label>
+                                          <input type="text" id="share-link" readonly
+                                                class="w-full p-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                          <button id="copy-link-btn"
+                                                class="mt-2 w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md transition-all duration-200">
+                                                Copy Link
+                                          </button>
+                                          <div id="copy-success" class="text-green-400 text-sm mt-1 hidden">Copied to
+                                                clipboard!</div>
+                                    </div>
+                              </div>
+
+                              <!-- User Info -->
+                              <div class="mt-6 border-t border-gray-700 pt-4">
+                                    <p class="text-sm text-gray-400">Your User ID (for this session):</p>
+                                    <p id="user-id-display" class="text-xs text-gray-500 break-all">...</p>
+
+                                    <button id="new-game-btn"
+                                          class="mt-4 w-full px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg shadow-md transition-all duration-200">
+                                          Back to Menu
+                                    </button>
+                              </div>
+                        </div>
+                  </div>
+            </div>
+      </div>
+
+      <!-- Firebase SDKs -->
+      <script type="module">
+            // 1. Import Firebase modules
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+            import {
+                  getAuth,
+                  signInAnonymously,
+                  signInWithCustomToken,
+                  onAuthStateChanged
+            } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+            import {
+                  getFirestore,
+                  doc,
+                  getDoc,
+                  setDoc,
+                  addDoc,
+                  onSnapshot,
+                  collection,
+                  setLogLevel
+            } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+            // 2. Import chess.js
+            import { Chess } from "https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.0.0-beta.8/chess.mjs";
+
+            // --- Global Variables ---
+
+            // Firebase and App Config
+            // Import the functions you need from the SDKs you need
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+            import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
+            // TODO: Add SDKs for Firebase products that you want to use
+            // https://firebase.google.com/docs/web/setup#available-libraries
+
+            // Your web app's Firebase configuration
+            // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+            const firebaseConfig = {
+                  apiKey: "AIzaSyAknfSZGJ44w7hfQxWyHM-dpWrTxxoWPy4",
+                  authDomain: "my-online-chess.firebaseapp.com",
+                  projectId: "my-online-chess",
+                  storageBucket: "my-online-chess.firebasestorage.app",
+                  messagingSenderId: "764907650567",
+                  appId: "1:764907650567:web:2a4b164d46fb9e83af34a2",
+                  measurementId: "G-8L3RLLRKKJ"
+            };
+
+            // Initialize Firebase
+            const app = initializeApp(firebaseConfig);
+            const analytics = getAnalytics(app);
+
+            // Game State
+            let board = null;
+            let game = new Chess();
+            let gameMode = null; // 'ai' or 'human'
+            let playerColor = 'w';
+            let currentGameId = null;
+            let unsubscribeGame = null; // Function to stop listening to Firestore
+
+            // UI Elements
+            const menuScreen = document.getElementById('menu-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const playAiBtn = document.getElementById('play-ai-btn');
+            const playHumanBtn = document.getElementById('play-human-btn');
+            const newGameBtn = document.getElementById('new-game-btn');
+            const statusEl = document.getElementById('status');
+            const boardEl = document.getElementById('board');
+            const userIdDisplay = document.getElementById('user-id-display');
+            const authStatus = document.getElementById('auth-status');
+            const gameModeInfo = document.getElementById('game-mode-info');
+            const shareLinkContainer = document.getElementById('share-link-container');
+            const shareLinkInput = document.getElementById('share-link');
+            const copyLinkBtn = document.getElementById('copy-link-btn');
+            const copySuccess = document.getElementById('copy-success');
+
+            // --- Firebase Initialization ---
+
+            async function initializeFirebase() {
+                  try {
+                        app = initializeApp(firebaseConfig);
+                        db = getFirestore(app);
+                        auth = getAuth(app);
+                        setLogLevel('Debug'); // Enable detailed Firestore logs
+
+                        console.log("Firebase Initialized");
+
+                        onAuthStateChanged(auth, async (user) => {
+                              if (user) {
+                                    userId = user.uid;
+                                    console.log("User Authenticated:", userId);
+                                    userIdDisplay.textContent = userId;
+                                    authStatus.textContent = "Multiplayer Connected";
+                                    authStatus.classList.replace('text-yellow-400', 'text-green-400');
+                                    playHumanBtn.disabled = false; // Enable button
+
+                                    // Check if user is joining a game from a URL
+                                    await checkUrlForGame();
+                              } else {
+                                    // This else block might be hit on sign-out, but for anon sign-in,
+                                    // we're mostly concerned with the 'if (user)' block.
+                                    console.log("No user signed in.");
+                                    authStatus.textContent = "Connecting to multiplayer...";
+                                    authStatus.classList.replace('text-green-400', 'text-yellow-400');
+                                    playHumanBtn.disabled = true;
+                              }
+                        });
+
+                        // --- New Sign-in logic ---
+                        // Try to sign in immediately
+                        console.log("Attempting sign-in...");
+                        try {
+                              // Check if a user is *already* signed in from a previous session
+                              if (auth.currentUser) {
+                                    console.log("User already signed in:", auth.currentUser.uid);
+                                    // The onAuthStateChanged listener will fire anyway
+                              } else if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                                    await signInWithCustomToken(auth, __initial_auth_token);
+                              } else {
+                                    await signInAnonymously(auth);
+                              }
+                        } catch (authError) {
+                              console.error("Authentication error:", authError);
+                              authStatus.textContent = "Multiplayer Failed";
+                              authStatus.classList.replace('text-yellow-400', 'text-red-500');
+                              playHumanBtn.disabled = true;
+                        }
+                        // --- End of new sign-in logic ---
+
+                  } catch (error) {
+                        console.error("Firebase Initialization Failed:", error);
+                        authStatus.textContent = "Firebase Init Failed";
+                        authStatus.classList.replace('text-yellow-400', 'text-red-500');
+                  }
+            }
+
+            // --- Game Logic ---
+
+            /**
+             * Initialize the chessboard UI
+             */
+            function initChessboard(orientation = 'white') {
+                  const config = {
+                        draggable: true,
+                        position: 'start',
+                        orientation: orientation,
+                        onDragStart: onDragStart,
+                        onDrop: onDrop,
+                        onSnapEnd: onSnapEnd,
+                        pieceTheme: 'https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/img/chesspieces/wikipedia/{piece}.png'
+                  };
+                  board = Chessboard('board', config);
+                  // Resize board on window resize
+                  $(window).resize(board.resize);
+            }
+
+            /**
+             * Called when a piece drag starts
+             */
+            function onDragStart(source, piece, position, orientation) {
+                  // Do not pick up pieces if the game is over
+                  if (game.isGameOver()) return false;
+
+                  // For human vs. human, check if it's this user's turn
+                  if (gameMode === 'human') {
+                        if (game.turn() !== playerColor[0]) {
+                              return false;
+                        }
+                  }
+
+                  // For AI game, only allow dragging white pieces
+                  if (gameMode === 'ai') {
+                        if (piece.search(/^b/) !== -1) return false;
+                  }
+
+                  // Only pick up pieces for the side to move
+                  if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                        (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
+                        return false;
+                  }
+            }
+
+            /**
+             * Called when a piece is dropped
+             */
+            function onDrop(source, target) {
+                  let move = null;
+                  try {
+                        // See if the move is legal
+                        move = game.move({
+                              from: source,
+                              to: target,
+                              promotion: 'q' // NOTE: always promote to a queen for simplicity
+                        });
+                  } catch (e) {
+                        console.warn("Invalid move attempted:", e);
+                        return 'snapback';
+                  }
+
+                  // Illegal move
+                  if (move === null) return 'snapback';
+
+                  updateStatus();
+
+                  // Handle game mode logic
+                  if (gameMode === 'ai') {
+                        // If AI game, make a move for black
+                        window.setTimeout(makeAIMove, 250);
+                  } else if (gameMode === 'human') {
+                        // If human game, update Firestore
+                        updateFirebaseGame();
+                  }
+            }
+
+            /**
+             * Called after the piece snap animation is complete
+             */
+            function onSnapEnd() {
+                  // Update the board position just in case
+                  board.position(game.fen());
+            }
+
+            /**
+             * Updates the status text element
+             */
+            function updateStatus() {
+                  let status = '';
+                  const moveColor = (game.turn() === 'b' ? 'Black' : 'White');
+
+                  if (game.isCheckmate()) {
+                        status = `Game over, ${moveColor} is in checkmate.`;
+                  } else if (game.isDraw()) {
+                        status = 'Game over, draw.';
+                  } else {
+                        status = `${moveColor}'s turn`;
+                        if (game.isCheck()) {
+                              status += `, ${moveColor} is in check.`;
+                        }
+                  }
+                  statusEl.textContent = status;
+            }
+
+            // --- AI Logic ---
+
+            /**
+             * Makes a random (but legal) move for the AI
+             */
+            function makeAIMove() {
+                  if (game.isGameOver()) return;
+
+                  const possibleMoves = game.moves();
+                  const randomIdx = Math.floor(Math.random() * possibleMoves.length);
+                  game.move(possibleMoves[randomIdx]);
+
+                  board.position(game.fen());
+                  updateStatus();
+            }
+
+            // --- Multiplayer (Firestore) Logic ---
+
+            /**
+             * Gets the Firestore path for public chess games
+             */
+            function getGamesCollectionPath() {
+                  return `/artifacts/${appId}/public/data/chess-games`;
+            }
+
+            /**
+             * Checks the URL for a gameId parameter
+             */
+            async function checkUrlForGame() {
+                  const urlParams = new URLSearchParams(window.location.search);
+                  const gameIdFromUrl = urlParams.get('game');
+
+                  if (gameIdFromUrl) {
+                        console.log("Found gameId in URL, attempting to join:", gameIdFromUrl);
+                        await joinGame(gameIdFromUrl);
+                  }
+            }
+
+            /**
+             * Creates a new multiplayer game in Firestore
+             */
+            async function createNewGame() {
+                  if (!db || !userId) {
+                        console.error("Firestore or user not ready");
+                        statusEl.textContent = "Error: Not connected. Try refreshing.";
+                        return;
+                  }
+
+                  // Reset local game state
+                  game.reset();
+                  gameMode = 'human';
+                  playerColor = 'w'; // Creator is always white
+
+                  try {
+                        const gameData = {
+                              fen: game.fen(),
+                              status: 'waiting', // 'waiting', 'active', 'finished'
+                              players: {
+                                    white: userId
+                              },
+                              turn: 'w'
+                        };
+
+                        const gameCollection = collection(db, getGamesCollectionPath());
+                        const gameDocRef = await addDoc(gameCollection, gameData);
+
+                        currentGameId = gameDocRef.id;
+                        console.log("New game created with ID:", currentGameId);
+
+                        // Show game screen
+                        menuScreen.classList.add('hidden');
+                        gameScreen.classList.remove('hidden');
+
+                        // Init board
+                        if (board) board.destroy();
+                        initChessboard('white');
+                        updateStatus();
+                        gameModeInfo.textContent = "You are playing as White. Waiting for opponent...";
+
+                        // Show share link
+                        const shareUrl = `${window.location.origin}${window.location.pathname}?game=${currentGameId}`;
+                        shareLinkInput.value = shareUrl;
+                        shareLinkContainer.classList.remove('hidden');
+
+                        // Start listening for changes
+                        listenToGame(currentGameId);
+
+                  } catch (error) {
+                        console.error("Error creating new game:", error);
+                        statusEl.textContent = "Error creating game. See console.";
+                  }
+            }
+
+            /**
+             * Joins an existing game from a gameId
+             */
+            async function joinGame(gameId) {
+                  if (!db || !userId) {
+                        console.error("Firestore or user not ready for joining");
+                        setTimeout(() => joinGame(gameId), 500); // Retry after auth
+                        return;
+                  }
+
+                  currentGameId = gameId;
+                  gameMode = 'human';
+                  const gameDocRef = doc(db, getGamesCollectionPath(), gameId);
+
+                  try {
+                        const gameDoc = await getDoc(gameDocRef);
+                        if (!gameDoc.exists()) {
+                              console.error("Game not found:", gameId);
+                              statusEl.textContent = `Error: Game not found (${gameId}).`;
+                              return;
+                        }
+
+                        const gameData = gameDoc.data();
+                        let orientation = 'white';
+
+                        if (gameData.players.white === userId) {
+                              // User is White
+                              playerColor = 'w';
+                              orientation = 'white';
+                              gameModeInfo.textContent = "You are White.";
+                        } else if (gameData.players.black === userId) {
+                              // User is Black
+                              playerColor = 'b';
+                              orientation = 'black';
+                              gameModeInfo.textContent = "You are Black.";
+                        } else if (gameData.status === 'waiting') {
+                              // User is joining as Black
+                              playerColor = 'b';
+                              orientation = 'black';
+                              gameModeInfo.textContent = "You are Black.";
+
+                              // Update the document to add black player and start game
+                              await setDoc(gameDocRef, {
+                                    players: {
+                                          ...gameData.players,
+                                          black: userId
+                                    },
+                                    status: 'active'
+                              }, { merge: true });
+
+                              console.log("Joined game as Black.");
+                        } else {
+                              // Game is full, user is a spectator
+                              playerColor = 'spectator';
+                              orientation = 'white';
+                              gameModeInfo.textContent = "You are spectating.";
+                              console.log("Joined as spectator.");
+                        }
+
+                        // Load game state
+                        game.load(gameData.fen);
+
+                        // Show game screen
+                        menuScreen.classList.add('hidden');
+                        gameScreen.classList.remove('hidden');
+
+                        if (board) board.destroy();
+                        initChessboard(orientation);
+                        board.position(game.fen());
+                        updateStatus();
+
+                        // Show share link (even for joiners)
+                        const shareUrl = `${window.location.origin}${window.location.pathname}?game=${currentGameId}`;
+                        shareLinkInput.value = shareUrl;
+                        shareLinkContainer.classList.remove('hidden');
+
+                        // Start listening for changes
+                        listenToGame(gameId);
+
+                  } catch (error) {
+                        console.error("Error joining game:", error);
+                        statusEl.textContent = "Error joining game. See console.";
+                  }
+            }
+
+            /**
+             * Updates the Firestore document with the current game state
+             */
+            async function updateFirebaseGame() {
+                  if (!currentGameId || !db) return;
+
+                  const gameDocRef = doc(db, getGamesCollectionPath(), currentGameId);
+                  try {
+                        await setDoc(gameDocRef, {
+                              fen: game.fen(),
+                              turn: game.turn()
+                        }, { merge: true });
+                  } catch (error) {
+                        console.error("Error updating game state:", error);
+                  }
+            }
+
+            /**
+             * Listens for real-time updates to the game document
+             */
+            function listenToGame(gameId) {
+                  // Unsubscribe from any previous listener
+                  if (unsubscribeGame) {
+                        unsubscribeGame();
+                  }
+
+                  const gameDocRef = doc(db, getGamesCollectionPath(), gameId);
+                  unsubscribeGame = onSnapshot(gameDocRef, (doc) => {
+                        if (doc.exists()) {
+                              const gameData = doc.data();
+
+                              // Check if FEN is different
+                              if (gameData.fen !== game.fen()) {
+                                    console.log("Received new FEN from Firestore:", gameData.fen);
+                                    game.load(gameData.fen);
+                                    board.position(gameData.fen);
+                                    updateStatus();
+                              }
+
+                              if (gameData.status === 'waiting' && playerColor === 'w') {
+                                    gameModeInfo.textContent = "You are White. Waiting for opponent to join...";
+                              } else if (gameData.status === 'active') {
+                                    if (playerColor === 'w') gameModeInfo.textContent = "You are White.";
+                                    if (playerColor === 'b') gameModeInfo.textContent = "You are Black.";
+                              }
+
+                        } else {
+                              console.error("Game document deleted or does not exist.");
+                              statusEl.textContent = "Error: Game data lost.";
+                        }
+                  }, (error) => {
+                        console.error("Error listening to game:", error);
+                        statusEl.textContent = "Connection error. See console.";
+                  });
+            }
+
+            // --- UI Event Listeners ---
+
+            playAiBtn.addEventListener('click', () => {
+                  gameMode = 'ai';
+                  playerColor = 'w';
+                  game.reset();
+
+                  menuScreen.classList.add('hidden');
+                  gameScreen.classList.remove('hidden');
+                  shareLinkContainer.classList.add('hidden');
+
+                  if (board) board.destroy();
+                  initChessboard('white');
+                  gameModeInfo.textContent = "You are playing as White vs. AI.";
+                  updateStatus();
+            });
+
+            playHumanBtn.addEventListener('click', () => {
+                  createNewGame();
+            });
+
+            newGameBtn.addEventListener('click', () => {
+                  // Reset everything
+                  gameScreen.classList.add('hidden');
+                  menuScreen.classList.remove('hidden');
+
+                  if (unsubscribeGame) {
+                        unsubscribeGame();
+                        unsubscribeGame = null;
+                  }
+
+                  currentGameId = null;
+                  gameMode = null;
+                  playerColor = 'w';
+                  game.reset();
+
+                  if (board) {
+                        board.destroy();
+                        board = null;
+                  }
+
+                  // Clear the URL query string
+                  window.history.pushState({}, document.title, window.location.pathname);
+            });
+
+            copyLinkBtn.addEventListener('click', () => {
+                  shareLinkInput.select();
+                  try {
+                        // Use execCommand as a fallback for iframe clipboard restrictions
+                        document.execCommand('copy');
+                        copySuccess.classList.remove('hidden');
+                        setTimeout(() => copySuccess.classList.add('hidden'), 2000);
+                  } catch (err) {
+                        console.error('Failed to copy link: ', err);
+                        // Fallback for modern browsers (might fail in sandbox)
+                        navigator.clipboard.writeText(shareLinkInput.value).then(() => {
+                              copySuccess.classList.remove('hidden');
+                              setTimeout(() => copySuccess.classList.add('hidden'), 2000);
+                        }).catch(err => {
+                              console.error('Clipboard write failed: ', err);
+                        });
+                  }
+            });
+
+            // --- Start the App ---
+            initializeFirebase();
+
+      </script>
+</body>
+
+</html>
